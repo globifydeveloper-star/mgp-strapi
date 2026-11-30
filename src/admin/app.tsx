@@ -32,11 +32,62 @@ const ApplicationStatusBadge = ({ status }: { status?: string | null }) => {
   );
 };
 
+/**
+ * strapi-plugin-content-manager-organizer (v2.0.3, latest) loads its sidebar config at admin
+ * boot through its own bundled copy of the fetch client. That request can go out before Strapi
+ * has refreshed the access token, so it gets a 401, the plugin falls back to its default
+ * (ungrouped) menu and never retries.
+ * Once Strapi's own client (which refreshes the token, and shares the refresh lock with the rest
+ * of the admin) has a valid session, fire the plugin's own reload event so it fetches again.
+ */
+const ORGANIZER_CONFIG_EVENT = 'cmo:config-updated';
+const AUTH_TOKEN_KEY = 'jwtToken';
+
+const hasAdminToken = () =>
+  typeof window !== 'undefined' &&
+  (!!window.localStorage.getItem(AUTH_TOKEN_KEY) ||
+    document.cookie.split(';').some((c) => c.trim().startsWith(`${AUTH_TOKEN_KEY}=`)));
+
+const reloadOrganizerConfigOnceAuthenticated = () => {
+  if (typeof window === 'undefined') return;
+  const MAX_ATTEMPTS = 5;
+  let done = false;
+  let inFlight = false;
+  let attempts = 0;
+
+  const tryReload = async () => {
+    // Only on admin pages with a session; never on the login screen.
+    if (done || inFlight || !hasAdminToken() || window.location.pathname.includes('/auth/')) return;
+    if (attempts >= MAX_ATTEMPTS) {
+      window.clearInterval(timer);
+      return;
+    }
+    attempts += 1;
+    inFlight = true;
+    try {
+      await getFetchClient().get('/admin/users/me');
+      done = true;
+      window.clearInterval(timer);
+      window.dispatchEvent(new CustomEvent(ORGANIZER_CONFIG_EVENT));
+    } catch {
+      // Not authenticated yet (or session expired: Strapi redirects to login itself). Retry later.
+    } finally {
+      inFlight = false;
+    }
+  };
+
+  // Cheap check until the user is logged in, then a single authenticated request.
+  const timer = window.setInterval(tryReload, 2000);
+  window.setTimeout(tryReload, 500);
+};
+
 export default {
   config: {
     locales: [],
   },
   bootstrap(app: StrapiApp) {
+    reloadOrganizerConfigOnceAuthenticated();
+
     const contentManager = app.getPlugin('content-manager');
     if (!contentManager) return;
 
