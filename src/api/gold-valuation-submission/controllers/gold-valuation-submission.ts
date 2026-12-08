@@ -4,6 +4,7 @@ import { verifyAdminSession } from '../../../utils/verify-admin-session';
 import { enforceRateLimit } from '../../../utils/rate-limit';
 import { sanitizePayload, validateStringLengths } from '../../../utils/sanitize-input';
 import { requireVerifiedOtp } from '../../../utils/require-verified-otp';
+import { hasLeadToday, ALREADY_SUBMITTED_TODAY_CODE, ALREADY_SUBMITTED_TODAY_MESSAGE } from '../../../utils/has-lead-today';
 
 export default factories.createCoreController(
   'api::gold-valuation-submission.gold-valuation-submission',
@@ -38,6 +39,14 @@ export default factories.createCoreController(
       }
 
       const input = (body ?? {}) as Record<string, unknown>;
+      // Checked before the OTP is consumed, so the visitor isn't asked to verify again.
+      const inputPhone = input.phone ?? input.mobile;
+      if (typeof inputPhone === 'string' && (await hasLeadToday(strapi, inputPhone))) {
+        ctx.status = 409;
+        ctx.body = { success: false, code: ALREADY_SUBMITTED_TODAY_CODE, message: ALREADY_SUBMITTED_TODAY_MESSAGE };
+        return;
+      }
+
       // Security boundary: regardless of route auth or Public-role RBAC, no lead is
       // created without a fresh, verified, unused OTP for this phone.
       await requireVerifiedOtp(strapi, input.phone ?? input.mobile, typeof input.formType === 'string' ? input.formType : undefined);
