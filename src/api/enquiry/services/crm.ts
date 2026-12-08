@@ -198,7 +198,26 @@ export const createCrmService = (config: CrmConfig) => {
     async syncEnquiry(enquiry: EnquiryForCrm): Promise<CrmSyncResult> {
       const targetUrl = `${getBaseUrl()}/ChannelLead/Upsert`;
       const { body } = await executeWithAuthRetry(targetUrl, 'POST', mapEnquiryToCrm(enquiry));
-      return { leadId: getLeadId(body), response: body };
+
+      // The CRM answers some rejections with HTTP 200 and `success: false`
+      // (e.g. "Mobile number already exists.", leadId 0). Treat those as failures,
+      // or the lead is marked Sent while the CRM never created it.
+      const leadId = getLeadId(body);
+      const rejected =
+        (body && typeof body === 'object' && (body as Record<string, unknown>).success === false) ||
+        !leadId ||
+        leadId === '0';
+      if (rejected) {
+        const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+        const reason = [b.message, b.errorCode].filter((v) => typeof v === 'string' && v).join(' / ') || 'no lead ID returned';
+        throw new CrmServiceError(`CRM did not create the lead: ${reason}`, {
+          status: 200,
+          retryable: false,
+          responseBody: body,
+        });
+      }
+
+      return { leadId, response: body };
     },
 
     /**

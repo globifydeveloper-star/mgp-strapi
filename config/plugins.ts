@@ -35,8 +35,10 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin =>
   upload: {
     config: {
       sizeLimit: 5 * 1024 * 1024,
-      provider: 'aws-s3',
-      providerOptions: {
+      // UPLOAD_PROVIDER=local keeps files in public/uploads (e.g. for a local `strapi transfer`
+      // hop, so a scratch database never writes to or deletes from the shared S3 bucket).
+      provider: env('UPLOAD_PROVIDER', 'aws-s3'),
+      providerOptions: env('UPLOAD_PROVIDER', 'aws-s3') === 'local' ? {} : {
         s3Options: {
           credentials: {
             accessKeyId: env('AWS_ACCESS_KEY_ID'),
