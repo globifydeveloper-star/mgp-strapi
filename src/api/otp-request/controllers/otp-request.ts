@@ -2,6 +2,7 @@ import type { Context } from 'koa';
 import { factories } from '@strapi/strapi';
 import { createHmac, timingSafeEqual, randomInt } from 'crypto';
 import { sanitizePayload, validateStringLengths } from '../../../utils/sanitize-input';
+import { hasLeadToday, ALREADY_SUBMITTED_TODAY_CODE, ALREADY_SUBMITTED_TODAY_MESSAGE } from '../../../utils/has-lead-today';
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -88,6 +89,13 @@ export default factories.createCoreController(
       if (typeof phone !== 'string' || !PHONE_REGEX.test(phone)) {
         ctx.status = 400;
         ctx.body = { success: false, message: 'Invalid or expired code' }; // Generic
+        return;
+      }
+
+      // The CRM accepts one lead per phone per day: don't send an OTP for a second one.
+      if (await hasLeadToday(strapi, phone)) {
+        ctx.status = 409;
+        ctx.body = { success: false, code: ALREADY_SUBMITTED_TODAY_CODE, message: ALREADY_SUBMITTED_TODAY_MESSAGE };
         return;
       }
 
@@ -241,6 +249,12 @@ export default factories.createCoreController(
       if (typeof phone !== 'string' || !PHONE_REGEX.test(phone) || typeof otp !== 'string') {
         ctx.status = 400;
         ctx.body = { success: false, message: 'Invalid or expired code' };
+        return;
+      }
+
+      if (await hasLeadToday(strapi, phone)) {
+        ctx.status = 409;
+        ctx.body = { success: false, verified: false, code: ALREADY_SUBMITTED_TODAY_CODE, message: ALREADY_SUBMITTED_TODAY_MESSAGE };
         return;
       }
 
