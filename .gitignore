@@ -128,3 +128,5 @@ dist
 build
 .strapi-updater.json
 .strapi-cloud.json
+# Strapi transfer/import media backups
+public/uploads_backup_*/
