@@ -14,11 +14,33 @@ export interface RemarksParams {
   /** Traffic source, e.g. facebook / twitter / direct */
   leadChannel?: string;
   utmCampaign?: string;
+  /** When the user submitted the form. Defaults to now, since remarks are built at submission time. */
+  submittedAt?: Date | string;
+}
+
+// e.g. "11-Dec-2026 02:32 PM IST". Always shown in IST, whatever the server's time zone.
+function formatSubmittedAt(value: Date | string | undefined): string | undefined {
+  const date = value === undefined ? new Date() : new Date(value);
+  if (Number.isNaN(date.getTime())) return undefined;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value])
+  );
+  return `${parts.day}-${parts.month}-${parts.year} ${parts.hour}:${parts.minute} ${String(parts.dayPeriod).toUpperCase()} IST`;
 }
 
 /**
  * Shared helper to format Muthoot CRM `remarks` field uniformly across all forms.
- * Pattern: "[<formType>] <sourceForm> | Service: <enquiryType> | <city>, <state> | Branch: <branchName> (<branchCode>) | Purity: x | Weight: y g | Msg: <message>"
+ * Pattern: "[<formType>] <sourceForm> | Submitted: <dd-Mon-yyyy hh:mm AM IST> | Service: <enquiryType> | <city>, <state> | Branch: <branchName> (<branchCode>) | Purity: x | Weight: y g | Msg: <message>"
  * Omit empty parts, cap length at 500 chars.
  */
 export function buildRemarks(params: RemarksParams): string {
@@ -34,6 +56,13 @@ export function buildRemarks(params: RemarksParams): string {
   }
   if (headerParts.length > 0) {
     parts.push(headerParts.join(' '));
+  }
+
+  // Submission time, near the front so the 500-char cap never cuts it off.
+  // CRM retries can deliver a lead hours later; this keeps the real submission time.
+  const submitted = formatSubmittedAt(params.submittedAt);
+  if (submitted) {
+    parts.push(`Submitted: ${submitted}`);
   }
 
   // Service / enquiryType
