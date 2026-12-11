@@ -119,6 +119,35 @@ const COLLECTIONS: Record<string, CollectionConfig> = {
   },
 };
 
+/** Formats a timestamp in IST, e.g. "09-Dec-2026 02:32 PM IST". */
+export function formatIst(value: string | Date): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).formatToParts(new Date(value));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('day')}-${get('month')}-${get('year')} ${get('hour')}:${get('minute')} ${get('dayPeriod').toUpperCase()} IST`;
+}
+
+/**
+ * The CRM Upsert schema has no created-at field, so the lead's creation time is
+ * prepended to `remarks` (kept within the 500-char cap). Returns a copy; the stored
+ * crmRequest is left untouched so retries don't stack the prefix.
+ */
+export function withCreatedAtRemark(request: EnquiryForCrm, createdAt?: string | Date | null): EnquiryForCrm {
+  if (!createdAt || Number.isNaN(new Date(createdAt).getTime())) return request;
+  const prefix = `Created: ${formatIst(createdAt)}`;
+  const existing = (request.remarks ?? '').trim();
+  let remarks = existing ? `${prefix} | ${existing}` : prefix;
+  if (remarks.length > 500) remarks = remarks.slice(0, 497) + '...';
+  return { ...request, remarks };
+}
+
 export function computeNextAttemptAt(attempts: number, now = new Date()): Date {
   const backoffMinutes = Math.min(Math.pow(2, attempts), 30);
   return new Date(now.getTime() + backoffMinutes * 60 * 1000);
@@ -197,7 +226,7 @@ export default ({ strapi }: { strapi: any }) => ({
 
     try {
       const crm = createCrmService(crmConfig);
-      const syncResult = await crm.syncEnquiry(crmRequest);
+      const syncResult = await crm.syncEnquiry(withCreatedAtRemark(crmRequest, row.createdAt));
 
       // Success
       await documents.update({
