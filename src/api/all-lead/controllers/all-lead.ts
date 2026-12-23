@@ -106,7 +106,7 @@ export default factories.createCoreController(
     },
 
     async exportBulkCsv(ctx: Context) {
-      if (!(await verifyAdminSession(ctx, strapi))) {
+      if (!(await verifyAdminSession(ctx, strapi, 'api::all-lead.all-lead'))) {
         ctx.status = 403;
         ctx.body = { error: 'Forbidden: Admin authentication required.' };
         return;
@@ -187,7 +187,7 @@ export default factories.createCoreController(
     },
 
     async exportBulkPdf(ctx: Context) {
-      if (!(await verifyAdminSession(ctx, strapi))) {
+      if (!(await verifyAdminSession(ctx, strapi, 'api::all-lead.all-lead'))) {
         ctx.status = 403;
         ctx.body = { error: 'Forbidden: Admin authentication required.' };
         return;

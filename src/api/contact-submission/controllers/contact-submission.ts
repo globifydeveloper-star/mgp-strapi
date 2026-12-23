@@ -80,7 +80,7 @@ export default factories.createCoreController(
     },
 
     async generateSinglePdf(ctx: Context) {
-      if (!(await verifyAdminSession(ctx, strapi))) {
+      if (!(await verifyAdminSession(ctx, strapi, 'api::contact-submission.contact-submission'))) {
         ctx.status = 403;
         ctx.body = { error: 'Forbidden: Admin authentication required.' };
         return;
@@ -167,7 +167,7 @@ export default factories.createCoreController(
     },
 
     async exportBulkPdf(ctx: Context) {
-      if (!(await verifyAdminSession(ctx, strapi))) {
+      if (!(await verifyAdminSession(ctx, strapi, 'api::contact-submission.contact-submission'))) {
         ctx.status = 403;
         ctx.body = { error: 'Forbidden: Admin authentication required.' };
         return;
@@ -258,7 +258,7 @@ export default factories.createCoreController(
     },
 
     async exportBulkCsv(ctx: Context) {
-      if (!(await verifyAdminSession(ctx, strapi))) {
+      if (!(await verifyAdminSession(ctx, strapi, 'api::contact-submission.contact-submission'))) {
         ctx.status = 403;
         ctx.body = { error: 'Forbidden: Admin authentication required.' };
         return;
