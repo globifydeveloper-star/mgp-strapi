@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { seedContentPages } from './seed/content-pages';
 import { seedDifferenceBoxes } from './seed/difference-boxes';
+import { registerAdminLoginOtp } from './utils/admin-login-otp';
 
 /**
  * Parser to extract branch records from the frontend TypeScript data file.
@@ -102,6 +103,9 @@ export default {
   },
 
   async bootstrap({ strapi }: { strapi: Core.Strapi }) {
+    // Email OTP second factor for the admin panel login (config/admin-otp.ts)
+    registerAdminLoginOtp(strapi);
+
     // 0. Configure Koa trusted proxy count
     if (strapi.server && strapi.server.app) {
       const proxyCount = parseInt(process.env.TRUSTED_PROXY_COUNT || '1', 10);

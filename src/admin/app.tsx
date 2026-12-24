@@ -1,5 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { getFetchClient, type StrapiApp } from '@strapi/strapi/admin';
+import { installAdminLoginOtpPrompt } from './login-otp';
+
+// Email OTP prompt for the admin login (server side: src/utils/admin-login-otp.ts).
+installAdminLoginOtpPrompt();
 
 // Badge colours for Job Application status. Tinted backgrounds keep them readable in light and dark themes.
 const APPLICATION_STATUS_COLORS: Record<string, string> = {
