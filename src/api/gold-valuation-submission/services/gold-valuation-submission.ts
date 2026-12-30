@@ -3,6 +3,7 @@ import { factories } from '@strapi/strapi';
 import { buildRemarks } from '../../enquiry/utils/remarks';
 import type { FormSource } from '../../all-lead/services/all-lead';
 import type { EnquiryForCrm } from '../../enquiry/utils/crmMapper';
+import { toCrmLeadSource } from '../../enquiry/utils/leadSource';
 
 const { ValidationError } = errors;
 
@@ -69,7 +70,7 @@ export default factories.createCoreService(
         name,
         mobile: phone,
         email,
-        leadSource: 'HOME_PAGE',
+        leadSource: toCrmLeadSource(strapi, 'HOME_PAGE'),
         branchCode: branchCode ?? '',
         remarks: formattedRemarks,
       };

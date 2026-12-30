@@ -3,6 +3,7 @@ import { factories } from '@strapi/strapi';
 import { buildRemarks } from '../utils/remarks';
 import type { FormSource } from '../../all-lead/services/all-lead';
 import type { EnquiryForCrm } from '../utils/crmMapper';
+import { toCrmLeadSource } from '../utils/leadSource';
 
 const { ValidationError } = errors;
 const SOURCES = ['BLOG', 'CONTACT_US', 'HOME_PAGE', 'LANDING_PAGE', 'OTHER'] as const;
@@ -189,7 +190,8 @@ export default factories.createCoreService('api::enquiry.enquiry', ({ strapi }) 
       name: input.name,
       mobile: input.mobile,
       email: input.email,
-      leadSource: input.source,
+      // Only the CRM value is prefixed; the Strapi `source` field keeps the plain page name.
+      leadSource: toCrmLeadSource(strapi, input.source, input.attribution?.channel),
       branchCode: input.branchCode ?? '',
       remarks: formattedRemarks,
     };
