@@ -1,15 +1,21 @@
-// The channel can be any utm_source or referrer host, so only known ones get their own CRM category.
-const KNOWN_CHANNELS = new Set([
-  'facebook', 'instagram', 'twitter', 'google', 'youtube', 'linkedin', 'bing', 'whatsapp', 'direct',
+// Names whose spelling is more than a capital first letter.
+const CHANNEL_NAMES = new Map([
+  ['youtube', 'YouTube'],
+  ['linkedin', 'LinkedIn'],
+  ['whatsapp', 'WhatsApp'],
 ]);
+
+const MAX_LENGTH = 50;
 
 /**
  * CRM leadSource for a website lead:
- * HOME_PAGE -> MGPWEBSITE_HOME_PAGE, LANDING_PAGE + "facebook" -> FACEBOOK_LANDING_PAGE.
+ * HOME_PAGE -> MGPWEBSITE_HOME_PAGE, LANDING_PAGE -> the traffic source's name
+ * (Facebook, Google, Direct, or the utm_source / referring site for anything else).
+ * A landing page lead without a traffic source stays LANDING_PAGE.
  */
 export function toCrmLeadSource(source: string, channel?: string): string {
   if (source === 'HOME_PAGE') return 'MGPWEBSITE_HOME_PAGE';
-  if (source !== 'LANDING_PAGE' || !channel) return source;
-  const key = channel.trim().toLowerCase();
-  return `${KNOWN_CHANNELS.has(key) ? key.toUpperCase() : 'OTHER'}_LANDING_PAGE`;
+  const key = channel?.trim().toLowerCase();
+  if (source !== 'LANDING_PAGE' || !key) return source;
+  return CHANNEL_NAMES.get(key) ?? (key[0].toUpperCase() + key.slice(1)).slice(0, MAX_LENGTH);
 }
