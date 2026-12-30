@@ -191,7 +191,7 @@ export default factories.createCoreService('api::enquiry.enquiry', ({ strapi }) 
       mobile: input.mobile,
       email: input.email,
       // Only the CRM value is prefixed; the Strapi `source` field keeps the plain page name.
-      leadSource: toCrmLeadSource(strapi, input.source, input.attribution?.channel),
+      leadSource: toCrmLeadSource(input.source, input.attribution?.channel),
       branchCode: input.branchCode ?? '',
       remarks: formattedRemarks,
     };

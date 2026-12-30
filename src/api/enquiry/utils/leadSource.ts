@@ -4,11 +4,10 @@ const KNOWN_CHANNELS = new Set([
 ]);
 
 /**
- * CRM leadSource for a website lead. With CRM_LEAD_SOURCE_PREFIX on:
+ * CRM leadSource for a website lead:
  * HOME_PAGE -> MGPWEBSITE_HOME_PAGE, LANDING_PAGE + "facebook" -> FACEBOOK_LANDING_PAGE.
  */
-export function toCrmLeadSource(strapi: any, source: string, channel?: string): string {
-  if (!strapi.config.get('crm.leadSourcePrefix', false)) return source;
+export function toCrmLeadSource(source: string, channel?: string): string {
   if (source === 'HOME_PAGE') return 'MGPWEBSITE_HOME_PAGE';
   if (source !== 'LANDING_PAGE' || !channel) return source;
   const key = channel.trim().toLowerCase();

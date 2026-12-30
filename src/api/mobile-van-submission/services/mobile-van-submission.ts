@@ -53,7 +53,7 @@ export default factories.createCoreService(
         name,
         mobile: phone,
         email,
-        leadSource: toCrmLeadSource(strapi, 'HOME_PAGE'),
+        leadSource: toCrmLeadSource('HOME_PAGE'),
         branchCode: branchCode ?? '',
         remarks: formattedRemarks,
       };
